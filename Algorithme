@@ -1,0 +1,55 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+#Importation de la table df
+df = pd.read_csv(r'C:\Users\arnau\Documents\Master1\Semestre 2\Python\Data.csv', sep=';')
+print(df.info())
+#On vérifie qu'il n'ai pas de valeur manquante
+print(df.isnull().sum())
+
+plt.figure(figsize=(10, 6))
+plt.scatter(df['Date'], df['Eurozone'], alpha=0.5, c='blue')
+plt.xticks([])
+plt.ylabel('Eurozone')
+plt.title('Distribution de la variable Eurozone')
+plt.show()
+
+def fonction_cout(a, b, yt, yt_1):
+    n = len(yt)
+    return (1 / (2 * n)) * np.sum((a * yt_1 + b - yt)**2)
+
+def deriver_part_a(a, b, yt, yt_1):
+    n = len(yt)
+    return (1 / n) * np.sum(yt_1 * (a * yt_1 + b - yt))
+
+def deriver_part_b(a, b, yt, yt_1):
+    n = len(yt)
+    return (1 / n) * np.sum(a * yt_1 + b - yt)
+
+def descenter_gradient(y,epsilon,alpha):
+    yt = y[1:]
+    L_yt = y[:-1]
+    #equation yt = rho * yt-1 + bruit
+    a=np.array([0,0 - alpha * deriver_part_a(0,0,yt,L_yt)])
+    b=np.array([0,0 - alpha * deriver_part_b(0,0,yt,L_yt)])
+    i=1
+    while (abs(fonction_cout(a[i],b[i],yt,L_yt) - fonction_cout(a[i-1],b[i-1],yt,L_yt)) > epsilon ):
+        nouveau_a = a[i] - alpha * deriver_part_a(a[i],b[i],yt,L_yt)
+        nouveau_b = b[i] - alpha * deriver_part_b(a[i],b[i], yt, L_yt)
+        a = np.append(a,nouveau_a)
+        b = np.append(b,nouveau_b)
+        i=i+1
+        if i> 10000:
+            print(f"Nombre d'itération trop important")
+            break
+    print(f"Convergence atteinte après {i} itérations")
+    return a[-1],b[-1]
+
+a,b = descenter_gradient(np.array(df['Eurozone']),0.000000001,0.01)
+print(f"Estimation AR(1) Europe : y_t = {a} * y_t-1 + {b}")
+c,d = descenter_gradient(np.array(df['USA']),0.000000001,0.01)
+print(f"Estimation AR(1) Etats_Unis : y_t = {c} * y_t-1 + {d}")
+e,f = descenter_gradient(np.array(df['China']),0.000000001,0.01)
+print(f"Estimation AR(1) Chine : y_t = {e} * y_t-1 + {f}")
